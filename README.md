@@ -10,6 +10,34 @@ People already search for this: `ChunkLoadError: Loading chunk`.
 import "chunk-reload/install"
 ```
 
+### Vite production builds
+
+With Vite 7, the optional plugin can add the deploy ID and install the listener
+from your Vite config instead of requiring edits to the client entry or HTML:
+
+```ts
+import { defineConfig } from "vite"
+import { chunkReloadPlugin } from "chunk-reload/vite"
+
+export default defineConfig({
+  plugins: [chunkReloadPlugin()],
+})
+```
+
+The plugin only runs for client production builds that process HTML. It does
+not run in dev, library builds without HTML, or SSR builds. For SSR apps that
+render their own HTML, keep the manual client import and deploy ID setup below.
+
+- `deployId`: use a non-blank ID such as a commit SHA or release ID. If omitted,
+  a stable fingerprint is derived from the emitted JS and assets. Supply a
+  release ID if HTML-only changes should get a distinct ID.
+- `install: false`: only inject the meta tag; keep your manual client installer.
+- `enabled: false`: inject neither the meta tag nor the installer.
+
+Remove the manual meta tag when switching to the plugin (and remove the manual
+installer unless using `install: false`). The Vite integration adds no runtime
+dependency to the core package.
+
 ### Bundler setup
 
 Import it once at the top of your client entry point:
@@ -93,7 +121,7 @@ Click "Simulate missing chunk". The page reloads once.
 
 ## v0
 
-v0 listens for a failed chunk and reloads one time. It does not add framework plugins or telemetry.
+v0 listens for a failed chunk and reloads one time. It does not add telemetry; the Vite plugin is opt-in.
 
 One reload only covers a tab one deploy behind.
 

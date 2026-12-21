@@ -32,9 +32,15 @@
     "./install": {
       "types": "./dist/install-entry.d.ts",
       "import": "./dist/install-entry.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "import": "./dist/vite.js"
     }
   },
-  "sideEffects": ["./dist/install-entry.js"],
+  "sideEffects": [
+    "./dist/install-entry.js"
+  ],
   "files": [
     "dist"
   ],
@@ -49,6 +55,15 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vite": "^7.3.8"
+  },
+  "peerDependencies": {
+    "vite": "^7.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   }
 }
