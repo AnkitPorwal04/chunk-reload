@@ -99,6 +99,8 @@ One reload only covers a tab one deploy behind.
 
 ## Behavior
 
+See the [chunk-load error reference](docs/error-reference.md) for browser and bundler messages, event paths, and default detection.
+
 - sessionStorage key: `chunk-reload:once` (set to `1` before the reload)
 - Listens for `error`, `unhandledrejection`, and `vite:preloadError`
 - Reloads for these chunk-load failures:
