@@ -14,7 +14,7 @@ test("stores previous and current deploy IDs before reloading", async (t) => {
   const store = new Map<string, string>();
   const storedAtReload: Array<string | null> = [];
   const fakeWindow = new EventTarget() as EventTarget & {
-    __CHUNK_RELOAD_DEPLOY_ID?: string;
+    __CHUNK_RELOAD_DEPLOY_ID?: unknown;
   };
   let meta: FakeMetaElement | null = null;
 
@@ -90,6 +90,18 @@ test("stores previous and current deploy IDs before reloading", async (t) => {
     fakeWindow.__CHUNK_RELOAD_DEPLOY_ID = "   ";
     assertReloadRecord(null, null);
   });
+
+  for (const [kind, value] of [
+    ["number", 123],
+    ["object", {}],
+  ] as const) {
+    await t.test(`records null for a non-string window deploy ID (${kind}) and still reloads`, () => {
+      store.clear();
+      meta = null;
+      fakeWindow.__CHUNK_RELOAD_DEPLOY_ID = value;
+      assertReloadRecord(null, null);
+    });
+  }
 
   await t.test("records null for a missing current deploy ID and still reloads", () => {
     store.clear();
