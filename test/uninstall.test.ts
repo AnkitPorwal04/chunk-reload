@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-test("installChunkReload returns an uninstall function and SSR returns a no-op", async (t) => {
+test("installChunkReload returns an uninstall function, ignores stale handles, and SSR returns a no-op", async (t) => {
   const { installChunkReload } = await import("../dist/install.js");
 
   // SSR: no window -> returns a no-op function without throwing.
@@ -55,11 +55,30 @@ test("installChunkReload returns an uninstall function and SSR returns a no-op",
   );
   assert.equal(reloads, 0);
 
-  // Reinstall and confirm a matching failure reloads once.
+  // A stale handle must not affect the active installation.
   const reinstallUninstall = installChunkReload();
+  assert.notEqual(reinstallUninstall, uninstall);
+  uninstall();
   fakeWindow.dispatchEvent(
     Object.assign(new Event("error"), { error: new Error("Loading chunk 2 failed.") }),
   );
   assert.equal(reloads, 1);
+  assert.equal(installChunkReload(), reinstallUninstall);
   reinstallUninstall();
+
+  // Clear the simulated session guard so it cannot mask a leaked listener.
+  store.clear();
+  fakeWindow.dispatchEvent(
+    Object.assign(new Event("error"), { error: new Error("Loading chunk 3 failed.") }),
+  );
+  fakeWindow.dispatchEvent(
+    Object.assign(new Event("unhandledrejection"), { reason: new Error("Loading chunk 3 failed.") }),
+  );
+  fakeWindow.dispatchEvent(
+    Object.assign(new Event("vite:preloadError"), {
+      payload: new Error("Failed to fetch dynamically imported module: /assets/b.js"),
+    }),
+  );
+  assert.equal(reloads, 1);
+  assert.equal(store.size, 0);
 });
