@@ -110,6 +110,22 @@ try {
         'assert.equal(seen.length, errors.length);',
         'errors.forEach((error, index) => assert.equal(seen[index], error));',
       ]);
+      checkImports(dir, [
+        'import assert from "node:assert/strict";',
+        'import { handleTanStackRouterChunkError } from "chunk-reload/tanstack-router";',
+        'import { installNuxtChunkReload } from "chunk-reload/nuxt";',
+        'assert.throws(() => import.meta.resolve("@tanstack/react-router"), { code: "ERR_MODULE_NOT_FOUND" });',
+        'assert.throws(() => import.meta.resolve("nuxt"), { code: "ERR_MODULE_NOT_FOUND" });',
+        'const options = { onBeforeReload: () => assert.fail("unexpected reload") };',
+        'const error = new Error("Failed to fetch dynamically imported module");',
+        'assert.equal(handleTanStackRouterChunkError(error, options), false);',
+        'const offNuxt = installNuxtChunkReload({',
+        '  hook() { assert.fail("unexpected Nuxt SSR subscription"); },',
+        '}, options);',
+        'assert.equal(typeof offNuxt, "function");',
+        "offNuxt();",
+        "offNuxt();",
+      ]);
     }
 
     if (scenario.react) {
@@ -190,6 +206,8 @@ try {
           'import { createSvelteKitHooks } from "chunk-reload/svelte";',
           'import type { ChunkReloadOptions } from "chunk-reload";',
           'import { handleRouteChunkError } from "chunk-reload/react-router";',
+          'import { handleTanStackRouterChunkError } from "chunk-reload/tanstack-router";',
+          'import { installNuxtChunkReload } from "chunk-reload/nuxt";',
           'import { createAngularChunkErrorHandler } from "chunk-reload/angular";',
           'import type { AngularChunkErrorHandlerOptions } from "chunk-reload/angular";',
           'import {',
@@ -219,6 +237,13 @@ try {
           "  },",
           "};",
           'handleRouteChunkError(new Error("Failed to fetch dynamically imported module"), routeOptions);',
+          'const recovered: boolean = handleTanStackRouterChunkError(new Error("chunk"), routeOptions);',
+          "void recovered;",
+          "declare const nuxtApp: {",
+          '  hook(name: "app:chunkError", handler: (payload: { error: unknown }) => void): () => void;',
+          "};",
+          "const stopNuxt: () => void = installNuxtChunkReload(nuxtApp, routeOptions);",
+          "stopNuxt();",
           "const angularOptions: AngularChunkErrorHandlerOptions = {",
           "  ...routeOptions,",
           "  onError: (error: unknown) => { void error; },",
