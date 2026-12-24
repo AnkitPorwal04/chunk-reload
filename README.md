@@ -299,6 +299,8 @@ export const handleError: HandleClientError = (input) => {
 
 On SvelteKit 2, import the hook type from `@sveltejs/kit` instead.
 
+See the [SvelteKit guide](docs/sveltekit.md) for deploy IDs, composing client hooks, and testing recovery across releases.
+
 ### React Router
 
 React Router v6 and v7 catch lazy route failures and surface them through `useRouteError()`. Call `handleRouteChunkError` from `chunk-reload/react-router` in your route `errorElement` to run the same one-reload guard and `onBeforeReload` hook. It accepts wrapped route errors, ignores non-chunk errors such as 404 responses so normal error UI still renders, and is a no-op during SSR.
