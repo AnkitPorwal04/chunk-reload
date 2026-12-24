@@ -55,6 +55,10 @@
       "types": "./dist/webpack.d.ts",
       "import": "./dist/webpack.js"
     },
+    "./rspack": {
+      "types": "./dist/rspack.d.ts",
+      "import": "./dist/rspack.js"
+    },
     "./esbuild": {
       "types": "./dist/esbuild.d.ts",
       "import": "./dist/esbuild.js"
@@ -104,7 +108,8 @@
     "*": {
       "next": ["dist/next.d.ts"],
       "nuxt": ["dist/nuxt.d.ts"],
-      "esbuild": ["dist/esbuild.d.ts"]
+      "esbuild": ["dist/esbuild.d.ts"],
+      "rspack": ["dist/rspack.d.ts"]
     }
   },
   "sideEffects": [

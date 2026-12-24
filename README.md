@@ -58,6 +58,17 @@ export default {
 }
 ```
 
+For Rspack, use the named plugin from `chunk-reload/rspack`:
+
+```ts
+import { HtmlRspackPlugin } from "@rspack/core"
+import { ChunkReloadRspackPlugin } from "chunk-reload/rspack"
+
+export default {
+  plugins: [new HtmlRspackPlugin(), new ChunkReloadRspackPlugin()],
+}
+```
+
 The plugin prepends `chunk-reload/install` to each entry and adds a
 `deploy-id` meta tag to generated pages. Remove the corresponding manual
 setup. Without an HTML plugin, only the installer is added.

@@ -78,6 +78,8 @@ try {
       for (const file of [
         "dist/angular.js",
         "dist/angular.d.ts",
+        "dist/rspack.js",
+        "dist/rspack.d.ts",
         "dist/react.js",
         "dist/react.d.ts",
         "dist/sw.js",
@@ -87,6 +89,14 @@ try {
       ]) {
         assert.ok(statSync(join(dir, "node_modules", "chunk-reload", file)).isFile(), file);
       }
+      checkImports(dir, [
+        'import assert from "node:assert/strict";',
+        'import { ChunkReloadRspackPlugin } from "chunk-reload/rspack";',
+        'for (const peer of ["@rspack/core", "webpack", "html-webpack-plugin"]) {',
+        '  assert.throws(() => import.meta.resolve(peer), { code: "ERR_MODULE_NOT_FOUND" });',
+        '}',
+        'assert.equal(typeof new ChunkReloadRspackPlugin().apply, "function");',
+      ]);
       checkImports(dir, [
         'import assert from "node:assert/strict";',
         'import { handleRouteChunkError } from "chunk-reload/react-router";',
@@ -196,7 +206,7 @@ try {
         ? [
             `import type { Configuration } from "${scenario.bundler}";`,
             'import { chunkReloadWebpackPlugin } from "chunk-reload/webpack";',
-            'const config: Configuration = { plugins: [chunkReloadWebpackPlugin()] };',
+            'const config: Configuration = { plugins: [chunkReloadWebpackPlugin(), new ChunkReloadRspackPlugin(rspackOptions)] };',
           ].join("\n")
         : "";
       writeFileSync(
@@ -205,6 +215,12 @@ try {
           'import { installChunkReload } from "chunk-reload";',
           'import { createSvelteKitHooks } from "chunk-reload/svelte";',
           'import type { ChunkReloadOptions } from "chunk-reload";',
+          'import { ChunkReloadRspackPlugin, type ChunkReloadRspackPluginOptions } from "chunk-reload/rspack";',
+          'const rspackOptions: ChunkReloadRspackPluginOptions = { deployId: "release-42", install: false, enabled: true };',
+          'const rspackPlugin: ChunkReloadRspackPlugin = new ChunkReloadRspackPlugin(rspackOptions);',
+          'void rspackPlugin;',
+          '// @ts-expect-error enabled must be boolean',
+          'new ChunkReloadRspackPlugin({ enabled: "false" });',
           'import { handleRouteChunkError } from "chunk-reload/react-router";',
           'import { handleTanStackRouterChunkError } from "chunk-reload/tanstack-router";',
           'import { installNuxtChunkReload } from "chunk-reload/nuxt";',
@@ -294,34 +310,41 @@ try {
               ? 'import build from "webpack";'
               : 'import { rspack as build } from "@rspack/core";',
             scenario.htmlImport,
+            'import { resolve } from "node:path";',
+            'import { ChunkReloadRspackPlugin } from "chunk-reload/rspack";',
             'import { chunkReloadWebpackPlugin } from "chunk-reload/webpack";',
-            'await new Promise((resolve, reject) => {',
-            '  const compiler = build({',
-            '    mode: "production", entry: "./entry.js",',
-            '    output: { filename: "bundle.js" },',
-            '    plugins: [new HtmlPlugin(), chunkReloadWebpackPlugin()],',
-            '  });',
-            '  compiler.run((error, stats) => {',
-            '    compiler.close(closeError => {',
-            '      if (error || closeError) reject(error || closeError);',
-            '      else if (stats.hasErrors()) reject(new Error(stats.toString()));',
-            '      else resolve();',
+            'for (const [name, plugin] of [["webpack", chunkReloadWebpackPlugin()], ["rspack", new ChunkReloadRspackPlugin()]]) {',
+            '  const outputPath = resolve("dist", name);',
+            '  await new Promise((resolve, reject) => {',
+            '    const compiler = build({',
+            '      mode: "production", entry: "./entry.js",',
+            '      output: { path: outputPath, filename: "bundle.js" },',
+            '      plugins: [new HtmlPlugin(), plugin],',
+            '    });',
+            '    compiler.run((error, stats) => {',
+            '      compiler.close(closeError => {',
+            '        if (error || closeError) reject(error || closeError);',
+            '        else if (stats.hasErrors()) reject(new Error(stats.toString()));',
+            '        else resolve();',
+            '      });',
             '    });',
             '  });',
-            '});',
+            '}',
           ].join("\n"),
         ],
         { cwd: dir, stdio: "inherit" },
       );
-      const html = readFileSync(join(dir, "dist", "index.html"), "utf8");
-      // Bundlers may reorder attributes or omit their quotes in production.
-      const deployTag = html.match(/<meta\b[^>]*\sname=(?:"deploy-id"|'deploy-id'|deploy-id)(?=\s|\/?>)[^>]*>/i);
-      assert.ok(deployTag, `${scenario.name}: missing deploy-id meta tag`);
-      assert.match(deployTag[0], /\scontent=(?:"[^"]+"|'[^']+'|[^\s"'<>]+)(?=\s|\/?>)/, `${scenario.name}: empty deploy-id`);
-      const bundle = readFileSync(join(dir, "dist", "bundle.js"), "utf8");
-      assert.match(bundle, /addEventListener\(["']unhandledrejection["']/, `${scenario.name}: missing reload listener`);
-      assert.match(bundle, /chunk-reload:once/, `${scenario.name}: missing reload guard`);
-      console.log(`PASS ${scenario.name} (install + SSR import + tsc + production build)`);
+      for (const entrypoint of ["webpack", "rspack"]) {
+        const html = readFileSync(join(dir, "dist", entrypoint, "index.html"), "utf8");
+        // Bundlers may reorder attributes or omit their quotes in production.
+        const deployTag = html.match(/<meta\b[^>]*\sname=(?:"deploy-id"|'deploy-id'|deploy-id)(?=\s|\/?>)[^>]*>/i);
+        assert.ok(deployTag, `${scenario.name}/${entrypoint}: missing deploy-id meta tag`);
+        assert.match(deployTag[0], /\scontent=(?:"[^"]+"|'[^']+'|[^\s"'<>]+)(?=\s|\/?>)/, `${scenario.name}/${entrypoint}: empty deploy-id`);
+        const bundle = readFileSync(join(dir, "dist", entrypoint, "bundle.js"), "utf8");
+        assert.match(bundle, /addEventListener\(["']unhandledrejection["']/, `${scenario.name}/${entrypoint}: missing reload listener`);
+        assert.match(bundle, /chunk-reload:once/, `${scenario.name}/${entrypoint}: missing reload guard`);
+      }
+      console.log(`PASS ${scenario.name} (install + SSR import + tsc + production builds via both subpaths)`);
       continue;
     }
 
