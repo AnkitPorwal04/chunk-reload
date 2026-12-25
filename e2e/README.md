@@ -30,3 +30,8 @@ The Vite deploy-swap fixture builds two real production bundles using
 the stale hashed chunk's 404 and `vite:preloadError`, one reload into the new
 deploy ID, a successful retry, and a subsequent genuinely missing chunk
 that reaches the app's error handler without reloading again.
+
+The esbuild deploy-swap fixture builds two minified, code-split ESM deployments
+using `chunk-reload/esbuild`. It follows the injected window deploy ID through
+a real stale-chunk 404 and one reload, checks a successful retry, and verifies
+that a persistently missing chunk on the same deploy cannot reload again.
